@@ -57,7 +57,7 @@ const chrome = spawn(browser, [
   '--headless=new', `--remote-debugging-port=${DEBUG_PORT}`, `--user-data-dir=${profile}`, '--no-first-run', '--disable-gpu',
   ...(process.env.CI ? ['--no-sandbox'] : []), 'about:blank'
 ], { stdio: 'ignore' });
-for (let i = 0; i < 60; i++) {
+for (let i = 0; i < 120; i++) { // up to 30 s, as in a11y.mjs
   if (await fetch(`http://127.0.0.1:${DEBUG_PORT}/json/version`).then((r) => r.ok, () => false)) break;
   await new Promise((resolve) => setTimeout(resolve, 250));
 }
