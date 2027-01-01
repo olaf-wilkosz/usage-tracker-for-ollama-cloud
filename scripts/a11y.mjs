@@ -68,7 +68,8 @@ function stopBrowser() {
 }
 
 async function openTarget(url) {
-  for (let i = 0; i < 40; i++) {
+  // Up to 30 s: a busy CI runner once needed more than 10 s to start Chrome
+  for (let i = 0; i < 120; i++) {
     try {
       const response = await fetch(`http://127.0.0.1:${DEBUG_PORT}/json/new?${encodeURI(url)}`, { method: 'PUT' });
       return await response.json();
@@ -76,7 +77,7 @@ async function openTarget(url) {
       await sleep(250);
     }
   }
-  throw new Error('browser did not start');
+  throw new Error('browser did not start within 30 s');
 }
 
 /** Press Tab through the page and report controls that cannot be reached or show no focus indicator. */
