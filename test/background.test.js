@@ -6,6 +6,19 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { setKeyStorage } from '../extension/secret-store.js';
 
+// The fixtures are real responses from early November 2026, and the service worker drops activity
+// older than 35 days, so it must not see today's date. The clock starts shortly after the
+// fixtures end and keeps ticking (notification ids and timeouts rely on time passing).
+const RealDate = Date;
+const clockOffset = RealDate.parse('2026-11-10T12:00:00Z') - RealDate.now();
+globalThis.Date = class extends RealDate {
+  constructor(...args) {
+    if (args.length === 0) super(RealDate.now() + clockOffset);
+    else super(...args);
+  }
+  static now() { return RealDate.now() + clockOffset; }
+};
+
 const fixture = (name) => JSON.parse(readFileSync(new URL(`./fixtures/${name}`, import.meta.url), 'utf8'));
 const FREE = {
   balance: fixture('balance-free.json'),
@@ -296,7 +309,7 @@ await test('pay-as-you-go account (no included credits): default icon + credits 
 
 await test('pay as you go: credits alerts follow the pace, once per step, never at the first reading', async () => {
   const payg = (amount) => ({ included: { balance_usd: 0, allowance_usd: 0, period: { from: 'a', until: 'b' } }, purchased: { balance_usd: amount } });
-  // The last 8 daily buckets add up to perDay * 8 (today counts as a whole day, long after 2026-11-08)
+  // The last 8 daily buckets add up to perDay * 8 (today counts as a whole day: the test clock is past 2026-11-08)
   const pace = (perDay) => {
     const month = JSON.parse(JSON.stringify(FREE.month));
     month.buckets.forEach((bucket) => { bucket.usage_usd = 0; });
